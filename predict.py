@@ -2,9 +2,10 @@ import os
 
 import numpy as np
 
-from train import MyResNet18, data_transform
-from crop_image import crop_image, convert_png_to_jpg,draw_points_on_image
-import torch
+# from train import MyResNet18, data_transform
+from crop_image import crop_image, convert_png_to_jpg, draw_points_on_image
+
+# import torch
 import time
 import cv2
 from PIL import Image
@@ -14,7 +15,7 @@ import onnxruntime as ort
 
 def predict(icon_image, bg_image):
     current_dir = os.path.dirname(os.path.abspath(__file__))
-    model_path = os.path.join(current_dir, 'model', 'resnet18_38_0.021147585306924.pth')
+    model_path = os.path.join(current_dir, "model", "resnet18_38_0.021147585306924.pth")
     coordinates = [
         [1, 1],
         [1, 2],
@@ -64,18 +65,19 @@ def predict(icon_image, bg_image):
     print(largest_three)
     print("识别完成，耗时:", time.time() - start)
 
-def load_model(name='PP-HGNetV2-B4.onnx'):
+
+def load_model(name="PP-HGNetV2-B4.onnx"):
     # 加载onnx模型
-    global session,input_name
+    global session, input_name
     start = time.time()
     current_dir = os.path.dirname(os.path.abspath(__file__))
-    model_path = os.path.join(current_dir, 'model', name)
+    model_path = os.path.join(current_dir, "model", name)
     session = ort.InferenceSession(model_path)
     input_name = session.get_inputs()[0].name
     print("加载模型，耗时:", time.time() - start)
 
 
-def predict_onnx(icon_image, bg_image, point = None):
+def predict_onnx(icon_image, bg_image, point=None):
     coordinates = [
         [1, 1],
         [1, 2],
@@ -146,6 +148,7 @@ def predict_onnx(icon_image, bg_image, point = None):
     draw_points_on_image(bg_image, answer)
     return answer
 
+
 def predict_onnx_pdl(images_path):
     coordinates = [
         [1, 1],
@@ -158,6 +161,7 @@ def predict_onnx_pdl(images_path):
         [3, 2],
         [3, 3],
     ]
+
     def data_transforms(path):
         # 打开图片
         img = Image.open(path)
@@ -179,26 +183,28 @@ def predict_onnx_pdl(images_path):
         # 将通道维度移到前面
         img_array = np.transpose(img_array, (2, 0, 1))
         return img_array
+
     images = []
     for pic in sorted(os.listdir(images_path)):
         if "cropped" not in pic:
             continue
-        image_path = os.path.join(images_path,pic)
+        image_path = os.path.join(images_path, pic)
         images.append(data_transforms(image_path))
     if len(images) == 0:
-        raise FileNotFoundError(f"先使用切图代码切图至{image_path}再推理,图片命名如cropped_9.jpg,从0到9共十个,最后一个是检测目标")
+        raise FileNotFoundError(
+            f"先使用切图代码切图至{image_path}再推理,图片命名如cropped_9.jpg,从0到9共十个,最后一个是检测目标"
+        )
     start = time.time()
     outputs = session.run(None, {input_name: images})[0]
     result = [np.argmax(one) for one in outputs]
     target = result[-1]
     answer = [coordinates[index] for index in range(9) if result[index] == target]
     print(f"识别完成{answer}，耗时: {time.time() - start}")
-    with open(os.path.join(images_path,"nine.jpg"),'rb') as f:
+    with open(os.path.join(images_path, "nine.jpg"), "rb") as f:
         bg_image = f.read()
     draw_points_on_image(bg_image, answer)
     return answer
-    
-    
+
 
 if __name__ == "__main__":
     # 使用resnet18.onnx
@@ -213,9 +219,9 @@ if __name__ == "__main__":
     # with open(bg_path, "rb") as rb:
     #     bg_image = rb.read()
     # predict_onnx(icon_image, bg_image)
-    
+
     # 使用PP-HGNetV2-B4.onnx
     load_model()
-    predict_onnx_pdl(r'img_saved\img_fail\7fe559a85bac4c03bc6ea7b2e85325bf')
+    predict_onnx_pdl(r"img_saved\img_fail\7fe559a85bac4c03bc6ea7b2e85325bf")
 else:
     load_model()
